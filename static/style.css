@@ -1570,6 +1570,10 @@ ruby {
   margin-bottom: 10px;
 }
 
+.sense.other-spelling {
+  opacity: 0.55;
+}
+
 .pos {
   display: block;
   color: var(--muted);

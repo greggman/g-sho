@@ -7,7 +7,8 @@ import type {Dict} from '../dict.ts';
 import {h} from '../dom.ts';
 import {cardFrame} from '../anki/card-frame.ts';
 import {renderTemplate} from '../anki/template.ts';
-import {headword} from '../forms.ts';
+import {headword, withHeadForm} from '../forms.ts';
+import {normalizeJa} from '../../shared/normalize.ts';
 import {language, t} from '../i18n.ts';
 import {fillJapanese} from '../japanese.ts';
 import {renderEntry, rubyWord} from '../render.ts';
@@ -601,8 +602,13 @@ export function renderSession(
 
   const show = async (card: CardRow, q: DeckCounts) => {
     const fact = store.facts.get(card.factId);
-    const entry = fact?.wordId ? await dict.entry(fact.wordId) : undefined;
     const word = fact?.fields[0] ?? '?';
+    // Shown as the spelling it was added as (登る, not its entry's 上る).
+    const found = fact?.wordId ? await dict.entry(fact.wordId) : undefined;
+    const entry =
+      found && fact?.noteType === NOTE_TYPE
+        ? withHeadForm(found, normalizeJa(word))
+        : found;
     const reading = fact?.fields[1] || undefined;
     const shownAt = Date.now();
 

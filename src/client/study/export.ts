@@ -18,7 +18,9 @@ import {
   sourceValues,
 } from '../anki/note.ts';
 import type {Dict} from '../dict.ts';
+import {withHeadForm} from '../forms.ts';
 import {t} from '../i18n.ts';
+import {normalizeJa} from '../../shared/normalize.ts';
 import {posLabel} from '../render.ts';
 import {CardState, type DeckRow, type Store} from '../store/store.ts';
 import {NOTE_TYPE} from './model.ts';
@@ -70,8 +72,10 @@ export async function deckNotes(
   );
   const site = new URL('/', location.origin).href;
   const notes = words.map(fact => {
-    const entry = entries.get(fact.wordId!);
     const [word = '', reading = '', meaning = ''] = fact.fields;
+    const found = entries.get(fact.wordId!);
+    // As the spelling it was added as (登る, not its entry's 上る).
+    const entry = found && withHeadForm(found, normalizeJa(word));
     const link = `${site}?q=${encodeURIComponent(word)}`;
     const values = entry
       ? sourceValues(entry, {posLabel: tag => posLabel(dict, tag), link})

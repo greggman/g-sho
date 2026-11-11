@@ -21,6 +21,7 @@ import {
 } from '../src/client/study/scheduler.ts';
 import {validateRow} from '../src/server/schema.ts';
 import {rememberLanguage} from '../src/client/i18n.ts';
+import {withHeadForm} from '../src/client/forms.ts';
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -63,6 +64,27 @@ describe('decks and words', () => {
     removeWord(s, 1);
     assert.equal(studyingIn(s, 1), undefined);
     assert.equal(s.facts.get('w:1'), undefined);
+  });
+
+  test('a word is added as the spelling it was found by, with its meanings', async () => {
+    const s = await store();
+    const noboru: Entry = {
+      id: 3,
+      k: [{t: '上る'}, {t: '登る'}, {t: '昇る'}],
+      r: [{t: 'のぼる'}],
+      s: [
+        {g: ['to climb'], ak: ['上る', '登る']},
+        {g: ['to rise'], ak: ['上る', '昇る']},
+        {g: ['to be promoted'], ak: ['昇る']},
+        {g: ['to go up'], p: ['v5r']},
+      ],
+    };
+    addWord(s, withHeadForm(noboru, '登る'));
+    assert.deepEqual(s.facts.get('w:3')?.fields, [
+      '登る',
+      'のぼる',
+      'to climb / to go up',
+    ]);
   });
 
   test('words go to the chosen deck', async () => {

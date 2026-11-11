@@ -4,6 +4,7 @@ import {
   furigana,
   headword,
   onlyCommonReading,
+  senseApplies,
   surfaceFurigana,
   withHeadForm,
 } from '../src/client/forms.ts';
@@ -59,6 +60,19 @@ test('withHeadForm makes the searched spelling the headword', () => {
   );
   assert.equal(withHeadForm(e, 'のぼる'), e);
   assert.equal(withHeadForm(e, '陟る'), e);
+});
+
+test('senseApplies: a sense restricted to other spellings or readings', () => {
+  const climb = {g: ['to climb'], ak: ['上る', '登る']};
+  const promoted = {g: ['to be promoted'], ak: ['昇る']};
+  const head = {text: '登る', reading: 'のぼる'};
+  assert.ok(senseApplies(climb, head));
+  assert.ok(!senseApplies(promoted, head));
+  assert.ok(senseApplies({g: ['x']}, head));
+  assert.ok(!senseApplies({g: ['x'], ar: ['あがる']}, head));
+  // A kana headword is every spelling's reading.
+  assert.ok(senseApplies(promoted, {text: 'のぼる'}));
+  assert.ok(!senseApplies({g: ['x'], ar: ['あがる']}, {text: 'のぼる'}));
 });
 
 test('surfaceFurigana carries furigana onto inflected forms', () => {

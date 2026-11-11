@@ -5,7 +5,7 @@
  * entries uses it).
  */
 import type {Entry} from '../../shared/types.ts';
-import {headword} from '../forms.ts';
+import {headword, senseApplies} from '../forms.ts';
 import {
   CardState,
   type CardRow,
@@ -111,13 +111,15 @@ export function addWord(
 ) {
   const id = wordFactId(entry.id);
   const head = headword(entry);
+  // The headword's meanings: not 昇る's "to be promoted" for 登る.
+  const senses = entry.s.filter(s => senseApplies(s, head));
   const fact: Fields<FactRow> = {
     id,
     noteType: NOTE_TYPE,
     fields: [
       head.text,
       head.reading ?? '',
-      entry.s
+      (senses.length ? senses : entry.s)
         .slice(0, 3)
         .map(s => s.g.join('; '))
         .join(' / '),

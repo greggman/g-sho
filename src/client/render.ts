@@ -18,6 +18,7 @@ import {
   headword,
   onlyCommonReading,
   otherForms,
+  senseApplies,
   surfaceFurigana,
   type Headword,
   type RubyPart,
@@ -353,6 +354,7 @@ function renderSense(
   sense: Sense,
   n: number,
   prevPos: string | undefined,
+  applies = true,
 ): HTMLElement {
   const pos = grammarLabel(sense.p);
   const tags = [...(sense.m ?? []), ...(sense.f ?? []), ...(sense.d ?? [])].map(
@@ -376,7 +378,8 @@ function renderSense(
   });
   return h(
     'li',
-    {class: 'sense'},
+    // Dimmed: a meaning of another of the entry's spellings.
+    {class: applies ? 'sense' : 'sense other-spelling'},
     pos && pos !== prevPos && h('div', {class: 'pos grammar'}, pos),
     h(
       'div',
@@ -518,6 +521,10 @@ export function renderEntry(
   actions?: EntryActions,
 ): HTMLElement {
   const others = otherForms(entry);
+  const head = headword(entry);
+  // When none is the headword's (odd data), none is dimmed.
+  const applies = entry.s.map(s => senseApplies(s, head));
+  const dim = applies.some(Boolean);
   let prevPos: string | undefined;
   return h(
     'article',
@@ -525,18 +532,11 @@ export function renderEntry(
     h(
       'div',
       {class: 'entry-head'},
-      h(
-        'div',
-        {class: 'headword'},
-        searchLink(headword(entry).text, rubyWord(headword(entry))),
-      ),
+      h('div', {class: 'headword'}, searchLink(head.text, rubyWord(head))),
       isCommon(entry) && h('span', {class: 'badge common'}, t('common word')),
       withSpeaker(
         actions?.(entry),
-        speakJapaneseButton(
-          headword(entry).reading ?? headword(entry).text,
-          spokenForm(dict, headword(entry)),
-        ),
+        speakJapaneseButton(head.reading ?? head.text, spokenForm(dict, head)),
       ),
     ),
     h(
@@ -548,7 +548,7 @@ export function renderEntry(
         'ol',
         {class: 'senses'},
         entry.s.map((s, i) => {
-          const el = renderSense(dict, s, i + 1, prevPos);
+          const el = renderSense(dict, s, i + 1, prevPos, !dim || applies[i]);
           prevPos = grammarLabel(s.p);
           return el;
         }),

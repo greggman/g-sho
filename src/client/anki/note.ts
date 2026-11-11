@@ -4,7 +4,7 @@
  * existing note type's fields to sources.
  */
 import type {Entry} from '../../shared/types.ts';
-import {furigana, headword} from '../forms.ts';
+import {furigana, headword, senseApplies} from '../forms.ts';
 import {t} from '../i18n.ts';
 
 /** Values we can put in a field, with their names for the settings. */
@@ -124,7 +124,11 @@ export function sourceValues(
 ): Record<Source, string> {
   const head = headword(entry);
   const reading = head.reading ?? head.text;
-  const senses = entry.s.map(s => escapeHtml(s.g.join('; ')));
+  // The headword's meanings: not 昇る's "to be promoted" for 登る.
+  const own = entry.s.filter(s => senseApplies(s, head));
+  const senses = (own.length ? own : entry.s).map(s =>
+    escapeHtml(s.g.join('; ')),
+  );
   const meaning =
     senses.length === 1
       ? senses[0]

@@ -1,6 +1,6 @@
 import {isAllKana, isKana, isKanji, toHiragana} from '../shared/kana.ts';
 import {normalizeJa} from '../shared/normalize.ts';
-import type {Entry, KanjiForm, ReadingForm} from '../shared/types.ts';
+import type {Entry, KanjiForm, ReadingForm, Sense} from '../shared/types.ts';
 
 /** Tags for spellings that shouldn't be shown as the headword. */
 const HIDDEN_TAGS = new Set(['rK', 'sK', 'oK', 'iK', 'rk', 'sk', 'ok', 'ik']);
@@ -44,6 +44,21 @@ export function withHeadForm(entry: Entry, term: string): Entry {
   const i = entry.k?.findIndex(k => isShown(k) && normalizeJa(k.t) === term);
   if (!entry.k || i === undefined || i <= 0) return entry;
   return {...entry, k: [entry.k[i], ...entry.k.filter((_, j) => j !== i)]};
+}
+
+/**
+ * Whether a sense is a meaning of the headword's spelling and reading: of
+ * のぼる's, "to be promoted" is 昇る's alone, not 登る's. A kana headword
+ * is the reading of every spelling, so only a reading restriction counts.
+ */
+export function senseApplies(sense: Sense, head: Headword): boolean {
+  if (head.reading === undefined) {
+    return !sense.ar || sense.ar.includes(head.text);
+  }
+  return (
+    (!sense.ak || sense.ak.includes(head.text)) &&
+    (!sense.ar || sense.ar.includes(head.reading))
+  );
 }
 
 /** Every spelling/reading pair other than the headword, like 喰べる【たべる】. */
