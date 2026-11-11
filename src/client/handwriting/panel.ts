@@ -26,6 +26,10 @@ export class HandwritingPanel {
   /** a recognition is running; another is needed when it finishes */
   private busy = false;
   private again = false;
+  /** bumped by clear(), so a recognition still running is dropped */
+  private generation = 0;
+  /** the candidate last pressed, and the character it showed then */
+  private pressed: {button: HTMLButtonElement; char: string} | undefined;
 
   constructor(recognizers: WorkerRecognizer[], onPick: (char: string) => void) {
     this.recognizers = recognizers;
@@ -174,6 +178,8 @@ export class HandwritingPanel {
 
   clear() {
     this.strokes = [];
+    this.generation++;
+    this.again = false;
     this.redraw();
     this.results.replaceChildren();
   }
@@ -188,12 +194,14 @@ export class HandwritingPanel {
       return;
     }
     this.busy = true;
+    const generation = this.generation;
     try {
       const strokes = this.strokes.map(s => [...s]);
       const lists = await Promise.all(
         this.recognizers.map(r => r.recognize(strokes, CANDIDATES)),
       );
-      this.showResults(lists);
+      // Not for strokes that have since been cleared (a candidate picked).
+      if (generation === this.generation) this.showResults(lists);
       this.showStatus();
     } catch (e) {
       this.status.textContent = t('Recognition failed: {error}', {
@@ -208,29 +216,52 @@ export class HandwritingPanel {
     }
   }
 
+  /**
+   * Shows the candidates, changing the buttons already there rather than
+   * making new ones: results that arrive mid-tap would otherwise take the
+   * button from under the finger, and the tap would be lost.
+   */
   private showResults(lists: Candidate[][]) {
-    this.results.replaceChildren(
-      ...lists.map((candidates, i) =>
-        h(
+    const rows = [...this.results.children] as HTMLElement[];
+    rows.slice(lists.length).forEach(r => r.remove());
+    lists.forEach((candidates, i) => {
+      let row = rows[i];
+      if (!row) {
+        row = h(
           'div',
           {class: 'candidate-row'},
           lists.length > 1 &&
             h('span', {class: 'candidate-source'}, this.recognizers[i].name),
-          candidates.map(c =>
-            h(
-              'button',
-              {
-                type: 'button',
-                class: 'candidate',
-                title: `${(c.score * 100).toFixed(1)}%`,
-                onclick: () => this.onPick(c.char),
-              },
-              c.char,
-            ),
-          ),
-        ),
-      ),
-    );
+        );
+        this.results.append(row);
+      }
+      const buttons = [...row.querySelectorAll('.candidate')];
+      buttons.slice(candidates.length).forEach(b => b.remove());
+      candidates.forEach((c, j) => {
+        const button = buttons[j] ?? row.appendChild(this.candidateButton());
+        button.textContent = c.char;
+        button.setAttribute('title', `${(c.score * 100).toFixed(1)}%`);
+      });
+    });
+  }
+
+  private candidateButton(): HTMLButtonElement {
+    const button: HTMLButtonElement = h('button', {
+      type: 'button',
+      class: 'candidate',
+      // What was pressed, even if new results changed it before the release.
+      onpointerdown: () =>
+        (this.pressed = {button, char: button.textContent ?? ''}),
+      onclick: () => {
+        const char =
+          this.pressed?.button === button
+            ? this.pressed.char
+            : (button.textContent ?? '');
+        this.pressed = undefined;
+        if (char) this.onPick(char);
+      },
+    });
+    return button;
   }
 }
 

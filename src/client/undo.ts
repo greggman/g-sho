@@ -100,6 +100,34 @@ export function attachUndo(input: HTMLInputElement): InputUndo {
     end: input.selectionEnd ?? input.value.length,
   });
   const stack = new UndoStack(read());
+  // Where the cursor was when the box was left: an unfocused input's own
+  // selection isn't kept (Chrome puts it back at the start), so picks made
+  // without focusing it (touch screens) would go in front of the last one.
+  let left: {start: number; end: number} | undefined;
+  const cursor = () => {
+    if (document.activeElement === input || !left) return read();
+    const n = input.value.length;
+    return {
+      value: input.value,
+      start: Math.min(left.start, n),
+      end: Math.min(left.end, n),
+    };
+  };
+  input.addEventListener('blur', () => {
+    const {start, end} = read();
+    left = {start, end};
+  });
+  input.addEventListener('focus', () => (left = undefined));
+  // How the last press was made: a pick by touch or pen doesn't focus the
+  // box. Not decided by (pointer: coarse), which an iPad with a trackpad or
+  // a touchscreen laptop doesn't match.
+  let pointer: string | undefined;
+  document.addEventListener('pointerdown', e => (pointer = e.pointerType), {
+    capture: true,
+  });
+  document.addEventListener('keydown', () => (pointer = undefined), {
+    capture: true,
+  });
   const apply = (s: InputState | undefined) => {
     if (!s) return;
     input.value = s.value;
@@ -141,17 +169,20 @@ export function attachUndo(input: HTMLInputElement): InputUndo {
 
   return {
     insert(text) {
-      const {start, end} = read();
+      const {start, end} = cursor();
       input.setRangeText(text, start, end, 'end');
+      const at = start + text.length;
+      if (document.activeElement !== input) left = {start: at, end: at};
       stack.break();
-      stack.record(read());
-      // Not on touch screens: focusing opens the keyboard, and the next tap
-      // (e.g. on another handwriting candidate) only closes it again.
-      if (!matchMedia('(pointer: coarse)').matches) input.focus();
+      stack.record({value: input.value, start: at, end: at});
+      // Not when tapped: focusing opens the keyboard, and the next tap (e.g.
+      // on another handwriting candidate) only closes it again.
+      if (pointer !== 'touch' && pointer !== 'pen') input.focus();
     },
     set(value) {
       if (value === input.value) return;
       input.value = value;
+      if (left) left = {start: value.length, end: value.length};
       stack.break();
       stack.record(read());
     },
