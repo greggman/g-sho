@@ -837,6 +837,10 @@ async function main() {
   form.addEventListener('submit', e => {
     e.preventDefault();
     const q = input.value.trim();
+    // A search made with the button or Enter closes the open panel, so the
+    // results aren't below it. Not for a line picked in a photo
+    // (keepScroll), which picks the next one.
+    if (!keepScroll && panels.some(([, p]) => !p.hidden)) openPanel(null);
     navigate(dict, q ? searchUrl(q) : location.pathname, !keepScroll);
     keepScroll = false;
   });
