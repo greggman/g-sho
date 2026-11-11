@@ -158,7 +158,7 @@ export function attachUndo(input: HTMLInputElement): InputUndo {
     }
   });
   // Moving the cursor or leaving the box ends a typing group.
-  for (const type of ['blur', 'mouseup', 'keyup'] as const) {
+  for (const type of ['blur', 'pointerup', 'keyup'] as const) {
     input.addEventListener(type, e => {
       if (type !== 'keyup' || (e as KeyboardEvent).key.startsWith('Arrow')) {
         stack.break();

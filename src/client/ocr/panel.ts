@@ -711,15 +711,6 @@ export class PhotoPanel {
       },
       {passive: false},
     );
-    // Safari's own pinch would zoom the whole page.
-    this.stage.addEventListener('gesturestart', e => e.preventDefault());
-    this.stage.addEventListener(
-      'touchmove',
-      e => {
-        if (e.touches.length > 1) e.preventDefault();
-      },
-      {passive: false},
-    );
   }
 }
 

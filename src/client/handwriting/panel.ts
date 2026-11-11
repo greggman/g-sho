@@ -23,6 +23,8 @@ export class HandwritingPanel {
   private readonly onPick: (char: string) => void;
   private strokes: Stroke[] = [];
   private current: Stroke | undefined;
+  /** the pointer drawing it: a second finger or a palm doesn't join in */
+  private drawing: number | undefined;
   /** a recognition is running; another is needed when it finishes */
   private busy = false;
   private again = false;
@@ -79,8 +81,8 @@ export class HandwritingPanel {
 
     this.canvas.addEventListener('pointerdown', e => this.down(e));
     this.canvas.addEventListener('pointermove', e => this.move(e));
-    this.canvas.addEventListener('pointerup', () => this.up());
-    this.canvas.addEventListener('pointercancel', () => this.up());
+    this.canvas.addEventListener('pointerup', e => this.up(e));
+    this.canvas.addEventListener('pointercancel', e => this.up(e));
     new ResizeObserver(() => this.resize()).observe(this.canvas);
 
     void Promise.all(recognizers.map(r => r.ready)).then(
@@ -137,9 +139,10 @@ export class HandwritingPanel {
   }
 
   private down(e: PointerEvent) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || this.current) return;
     e.preventDefault();
     this.canvas.setPointerCapture(e.pointerId);
+    this.drawing = e.pointerId;
     this.current = [this.point(e)];
     this.strokes.push(this.current);
     this.setPen();
@@ -147,7 +150,7 @@ export class HandwritingPanel {
   }
 
   private move(e: PointerEvent) {
-    if (!this.current) return;
+    if (!this.current || e.pointerId !== this.drawing) return;
     const coalesced = e.getCoalescedEvents?.() ?? [];
     const points = (coalesced.length ? coalesced : [e]).map(ev =>
       this.point(ev),
@@ -164,9 +167,9 @@ export class HandwritingPanel {
     );
   }
 
-  private up() {
-    if (!this.current) return;
-    this.current = undefined;
+  private up(e: PointerEvent) {
+    if (!this.current || e.pointerId !== this.drawing) return;
+    this.current = this.drawing = undefined;
     void this.recognize();
   }
 
