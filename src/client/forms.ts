@@ -1,4 +1,5 @@
 import {isAllKana, isKana, isKanji, toHiragana} from '../shared/kana.ts';
+import {normalizeJa} from '../shared/normalize.ts';
 import type {Entry, KanjiForm, ReadingForm} from '../shared/types.ts';
 
 /** Tags for spellings that shouldn't be shown as the headword. */
@@ -32,6 +33,17 @@ export function headword(entry: Entry): Headword {
   if (!kanji || usuallyKana) return {text: reading.t};
   const r = readings.find(r => readingAppliesTo(r, kanji.t)) ?? reading;
   return {text: kanji.t, reading: r.t};
+}
+
+/**
+ * The entry with the spelling it was found by first, so that's its
+ * headword: 登る shows as 登る, not as its entry's first spelling, 上る.
+ * `term` is normalized (normalizeJa). Hidden spellings stay where they are.
+ */
+export function withHeadForm(entry: Entry, term: string): Entry {
+  const i = entry.k?.findIndex(k => isShown(k) && normalizeJa(k.t) === term);
+  if (!entry.k || i === undefined || i <= 0) return entry;
+  return {...entry, k: [entry.k[i], ...entry.k.filter((_, j) => j !== i)]};
 }
 
 /** Every spelling/reading pair other than the headword, like 喰べる【たべる】. */

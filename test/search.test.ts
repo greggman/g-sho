@@ -131,10 +131,17 @@ describe('search', {skip: !haveData && 'data not built'}, () => {
     assert.ok(k?.m.includes('eat'));
   });
 
+  test('a word shows as the spelling searched for', async () => {
+    const r = await search(dict, '登る');
+    assert.equal(headword(r.words[0].entry).text, '登る'); // not 上る
+    const inflected = await search(dict, '登った');
+    assert.equal(headword(inflected.words[0].entry).text, '登る');
+  });
+
   test('a bare stem finds its verb (煎り → 煎る), before compounds', async () => {
     const r = await search(dict, '煎り');
     const first = r.words[0];
-    assert.equal(headword(first.entry).text, '炒る'); // main spelling of 煎る
+    assert.equal(headword(first.entry).text, '煎る'); // not its main spelling, 炒る
     assert.deepEqual(first.inflection?.reasons, ['masu stem']);
   });
 

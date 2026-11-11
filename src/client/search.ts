@@ -8,7 +8,7 @@ import {
 import type {Entry} from '../shared/types.ts';
 import {deinflect, posToType, type Deinflection} from './deinflect.ts';
 import type {Dict, JaHit} from './dict.ts';
-import {headword} from './forms.ts';
+import {headword, withHeadForm} from './forms.ts';
 import {romajiToKana} from './romaji.ts';
 
 export const PAGE_SIZE = 20;
@@ -67,6 +67,15 @@ export interface SearchResult {
 interface Candidate {
   id: number;
   inflection?: Inflection;
+  /** the dictionary term (normalized) it was found by, if a whole word */
+  term?: string;
+}
+
+function result(entry: Entry, c: Candidate): WordResult {
+  return {
+    entry: c.term ? withHeadForm(entry, c.term) : entry,
+    inflection: c.inflection,
+  };
 }
 
 function entryTypes(entry: Entry): number {
@@ -131,7 +140,11 @@ async function rankJapanese(
         : undefined;
     const bareStem = d.reasons.length === 1 && d.reasons[0] === 'masu stem';
     for (const h of hits) {
-      push(bareStem ? 2 : h.common ? 0 : 1, {id: h.id, inflection});
+      push(bareStem ? 2 : h.common ? 0 : 1, {
+        id: h.id,
+        inflection,
+        term: d.term,
+      });
     }
   }
 
@@ -262,7 +275,7 @@ async function fetchPage(
   const byId = new Map(entries.map(e => [e.id, e]));
   return slice.flatMap(c => {
     const entry = byId.get(c.id);
-    return entry ? [{entry, inflection: c.inflection}] : [];
+    return entry ? [result(entry, c)] : [];
   });
 }
 
@@ -291,7 +304,7 @@ export async function sentenceMatches(
   const byId = new Map(entries.map(e => [e.id, e]));
   const results = candidates.flatMap(c => {
     const entry = byId.get(c.id);
-    return entry ? [{entry, inflection: c.inflection}] : [];
+    return entry ? [result(entry, c)] : [];
   });
   if (isAllKana(token.text)) {
     const kanaHead = (w: WordResult) =>

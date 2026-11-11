@@ -5,6 +5,7 @@ import {
   headword,
   onlyCommonReading,
   surfaceFurigana,
+  withHeadForm,
 } from '../src/client/forms.ts';
 import type {Entry} from '../src/shared/types.ts';
 
@@ -41,6 +42,23 @@ test('headword uses the reading that applies to the kanji', () => {
     s: [{g: ['today']}],
   };
   assert.deepEqual(headword(e), {text: '今日', reading: 'きょう'});
+});
+
+test('withHeadForm makes the searched spelling the headword', () => {
+  const e: Entry = {
+    id: 1,
+    k: [{t: '上る'}, {t: '登る'}, {t: '昇る'}, {t: '陟る', tg: ['rK']}],
+    r: [{t: 'のぼる'}],
+    s: [{g: ['to climb']}],
+  };
+  const climb = withHeadForm(e, '登る');
+  assert.deepEqual(headword(climb), {text: '登る', reading: 'のぼる'});
+  assert.deepEqual(
+    climb.k?.map(k => k.t),
+    ['登る', '上る', '昇る', '陟る'],
+  );
+  assert.equal(withHeadForm(e, 'のぼる'), e);
+  assert.equal(withHeadForm(e, '陟る'), e);
 });
 
 test('surfaceFurigana carries furigana onto inflected forms', () => {
