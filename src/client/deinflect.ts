@@ -22,9 +22,10 @@ export const WordType = {
   STEM: 1 << 7, // masu stem (食べ, 書き)
   TE: 1 << 8, // te form
   PAST: 1 << 9, // ends in た/だ
+  TYPED: 1 << 10, // the word as typed, before any rule
 } as const;
 
-const {V1, V5, VK, VS, VSN, ADJ, MASU, STEM, TE, PAST} = WordType;
+const {V1, V5, VK, VS, VSN, ADJ, MASU, STEM, TE, PAST, TYPED} = WordType;
 
 /** Types that can be looked up in the dictionary. */
 export const DICTIONARY_TYPES = V1 | V5 | VK | VS | VSN | ADJ;
@@ -243,9 +244,10 @@ add('imperative', INITIAL_TYPES, [
   ['こい', 'くる', VK],
 ]);
 
-// Adjectives
-add('adverb', INITIAL_TYPES, [['く', 'い', ADJ]]);
-add('noun', INITIAL_TYPES, [['さ', 'い', ADJ]]);
+// Adjectives. Only as typed: no rule makes an adverb form, and a godan
+// verb another rule made isn't one (長ける → potential of 長く ≠ 長い).
+add('adverb', TYPED, [['く', 'い', ADJ]]);
+add('noun', TYPED, [['さ', 'い', ADJ]]);
 
 // する nouns: 勉強する → 勉強
 add('suru verb', VS, [['する', '', VSN]]);
@@ -275,7 +277,7 @@ const TE_AUXILIARIES = new Set([
  * reasons). Candidates whose type is only an intermediate form are dropped.
  */
 export function deinflect(word: string): Deinflection[] {
-  const initial = INITIAL_TYPES | (hasKanji(word) ? STEM : 0);
+  const initial = INITIAL_TYPES | TYPED | (hasKanji(word) ? STEM : 0);
   const results: Deinflection[] = [{term: word, type: initial, reasons: []}];
   const seen = new Set([`${word}:${initial}`]);
   for (let i = 0; i < results.length; i++) {

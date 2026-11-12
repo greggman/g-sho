@@ -56,3 +56,10 @@ test('kana alone is never read as a stem (particles stay particles)', () => {
   assert.ok(!terms('で').includes('でる'));
   assert.ok(!terms('し').includes('する'));
 });
+
+test('only the typed word is an adverb or noun form of an adjective', () => {
+  // 長ける is not the potential of a verb 長く, the adverb of 長い.
+  assert.equal(find('長ける', '長い', WordType.ADJ), undefined);
+  assert.deepEqual(find('長く', '長い', WordType.ADJ)?.reasons, ['adverb']);
+  assert.deepEqual(find('長さ', '長い', WordType.ADJ)?.reasons, ['noun']);
+});
