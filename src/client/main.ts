@@ -81,6 +81,7 @@ const settingsToggle = $<HTMLButtonElement>('settings-toggle');
 const settingsPanel = $<HTMLElement>('settings-panel');
 const content = $<HTMLElement>('content');
 const dataInfo = $<HTMLElement>('data-info');
+const aboutInfo = $<HTMLElement>('about-info');
 const undo = attachUndo(input);
 /** Defaults until the store is open. */
 let display = loadDisplaySettings(undefined);
@@ -742,6 +743,7 @@ function setupPanels(dict: Dict) {
         // Everything on the page is drawn in the old language.
         location.reload();
       },
+      aboutInfo,
     );
   });
 }

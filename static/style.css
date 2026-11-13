@@ -1776,16 +1776,27 @@ mark {
 
 /* footer & about */
 
+/* Well below the last thing to tap, so a thumb near the bottom of a phone
+   doesn't open a license page by accident. */
 .site-footer {
   max-width: 1100px;
-  margin: 0 auto;
-  padding: 24px 16px 40px;
+  margin: 200px auto 0;
+  padding: 16px 16px 40px;
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.8rem;
 }
 
 .site-footer p {
+  margin: 4px 0;
+}
+
+.settings-about .about-info {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.settings-about .about-info p {
   margin: 4px 0;
 }
 

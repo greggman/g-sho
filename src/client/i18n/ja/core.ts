@@ -21,6 +21,11 @@ export const JA_CORE: Record<string, string> = {
   'about.html': 'about.ja.html',
   '/privacy.html': '/privacy.ja.html',
   '/terms.html': '/terms.ja.html',
+  // Settings → About.
+  About: 'このサイトについて',
+  'html:footer-credit': `
+        辞書データ © <a href="https://www.edrdg.org/">EDRDG</a>（JMdict、KANJIDIC2、CC BY-SA 4.0）ほか。
+        <a href="about.ja.html">出典</a>`,
   'html:credits': `
         辞書データ：<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>、
         <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a>、

@@ -22,6 +22,8 @@ export function createSettingsPanel(
   offline: HTMLElement | null,
   /** the interface language was changed */
   onLanguage: (lang: Language) => void,
+  /** credits, the data's version, and links to the source and policies */
+  about: HTMLElement,
 ): HTMLElement {
   const choose = h(
     'select',
@@ -93,6 +95,7 @@ export function createSettingsPanel(
     },
     () => {},
   );
+  about.hidden = false;
   return h(
     'div',
     {class: 'settings-panel'},
@@ -102,5 +105,11 @@ export function createSettingsPanel(
     offline && h('div', {class: 'settings-offline'}, offline),
     ankiSection,
     h('div', {class: 'settings-version'}, createVersionPanel()),
+    h(
+      'div',
+      {class: 'settings-group settings-about'},
+      h('h2', {class: 'panel-title'}, t('About')),
+      about,
+    ),
   );
 }
